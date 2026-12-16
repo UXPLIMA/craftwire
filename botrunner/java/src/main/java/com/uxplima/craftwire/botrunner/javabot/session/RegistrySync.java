@@ -9,7 +9,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.RegistrySynchronization;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
 import net.minecraft.network.protocol.configuration.ClientboundRegistryDataPacket;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.resources.ResourceKey;
@@ -32,8 +31,8 @@ final class RegistrySync {
         entries.computeIfAbsent(p.registry(), k -> new ArrayList<>()).addAll(p.entries());
     }
 
-    void tags(ClientboundUpdateTagsPacket p) {
-        tags.putAll(p.getTags());
+    void tags(Map<ResourceKey<? extends Registry<?>>, TagNetworkSerialization.NetworkPayload> synced) {
+        tags.putAll(synced);
     }
 
     /** The static registries of the server jar plus the synced ones. */

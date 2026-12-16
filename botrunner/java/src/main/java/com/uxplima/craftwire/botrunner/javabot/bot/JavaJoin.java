@@ -40,7 +40,7 @@ final class JavaJoin {
         JavaBot bot = new JavaBot(ctx, spec, id.uuid());
         ClientInformation info = information(spec.settings(), spec.profile());
         NetSim netsim = NetSim.from(spec.raw()).orElse(null);
-        JavaSession.open(ctx.group(), spec.host(), spec.port(), ctx.protocol(), id, info, spec.settings().brand(), bot,
+        JavaSession.open(ctx.group(), spec.host(), spec.port(), ctx.protocol(), id, ctx.compat(), info, spec.settings().brand(), bot,
                 () -> bot.creative, ctx.blocking(), netsim).whenComplete((s, err) -> {
                     if (err == null) {
                         bot.session(s);

@@ -3,34 +3,25 @@ package com.uxplima.craftwire.botrunner.javabot.session;
 import com.google.gson.JsonObject;
 import com.uxplima.craftwire.core.AgentError;
 import java.io.IOException;
-import java.math.BigInteger;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.security.PublicKey;
 import java.time.Duration;
-import javax.crypto.SecretKey;
-import net.minecraft.util.Crypt;
-import net.minecraft.util.CryptException;
 
 /**
  * Online-mode login: before answering the server's encryption request the client tells Mojang's session server it is
  * joining (POST session/minecraft/join with the access token, the profile id and the server hash), and the server
- * checks that with hasJoined. Runs on a virtual thread, never on the event loop.
+ * checks that with hasJoined. How the hash is made depends on the version's key exchange. Runs on a virtual thread, never on the event loop.
  */
-final class SessionServer {
+public final class SessionServer {
     private static final URI JOIN = URI.create("https://sessionserver.mojang.com/session/minecraft/join");
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
 
     private SessionServer() {}
 
-    /** Mojang's serverId hash: SHA-1 of server id, shared secret and public key, as a signed hex number. */
-    static String serverHash(String serverId, PublicKey key, SecretKey secret) throws CryptException {
-        return new BigInteger(Crypt.digestData(serverId, key, secret)).toString(16);
-    }
-
-    static void join(String accessToken, String undashedUuid, String serverHash) {
+    /** `serverHash` is the version's digest of the key exchange (JavaCompat#login works it out). */
+    public static void join(String accessToken, String undashedUuid, String serverHash) {
         JsonObject body = new JsonObject();
         body.addProperty("accessToken", accessToken);
         body.addProperty("selectedProfile", undashedUuid);

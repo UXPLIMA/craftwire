@@ -189,7 +189,8 @@ final class JavaWorld {
         if (e == null) return;
         double[] at = compat.syncPosition(p);
         e.moveTo(at[0], at[1], at[2]);
-        e.rotate(p.values().yRot(), p.values().xRot());
+        float[] rot = compat.syncRotation(p);
+        if (rot != null) e.rotate(rot[0], rot[1]);
     }
 
     /**
