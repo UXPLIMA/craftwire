@@ -9,7 +9,7 @@ This package is the MCP server (hub) of **Craftwire**. It lets AI agents **see a
 - Profiling: which plugin or mod, listener and method makes the server or the game lag, and exact call times for one method.
 - Plugins and mods can add their own tools.
 
-Minecraft 26.2 & 26.3 · Fabric client · Paper server · MIT · by [UXPLIMA](https://github.com/uxplima)
+Minecraft 26.2, 26.3 & 26.4 · Fabric client · Paper server · MIT · by [UXPLIMA](https://github.com/uxplima)
 
 ## Set up your AI client
 

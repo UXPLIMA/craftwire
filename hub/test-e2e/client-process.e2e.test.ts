@@ -125,7 +125,7 @@ describe("client_process with a singleplayer world", () => {
   });
 
   it("creates a void world on every supported version", async () => {
-    for (const version of ["26.2", "26.3"]) {
+    for (const version of ["26.2", "26.3", "26.4"]) {
       const r = json(await hub.call("client_process", {
         action: "start", username: "Void", version, timeoutMs: 600_000, world: { name: `cw-void-${version}`, create: { type: "void", replace: true } },
       }));

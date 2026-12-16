@@ -26,6 +26,7 @@ describe("client pins", () => {
     expect(supportedVersion("26.3")).toBe("26.3");
     expect(supportedVersion("26.2.1")).toBe("26.2");
     expect(supportedVersion("Paper 26.3")).toBe("26.3");
+    expect(supportedVersion("26.4.1")).toBe("26.4");
     expect(supportedVersion("1.21.11")).toBeUndefined();
     expect(supportedVersion("26.9")).toBeUndefined();
     expect(supportedVersion(undefined)).toBeUndefined();
