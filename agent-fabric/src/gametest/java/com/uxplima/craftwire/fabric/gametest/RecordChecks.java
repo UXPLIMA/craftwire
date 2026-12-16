@@ -27,6 +27,7 @@ import javax.imageio.ImageIO;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -52,7 +53,7 @@ final class RecordChecks {
         CompletableFuture<JsonElement> f = Calls.start(ctx, "record", "{\"action\":\"start\",\"savePath\":\"" + json(clip)
                 + "\",\"preset\":\"balanced\",\"durationMs\":2000,\"wait\":true}");
         for (int i = 0; i < 400 && !f.isDone(); i++) {
-            if (i % 5 == 0) ctx.runOnClient(mc -> mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_PLING.value(), 1.0f, 1.0f)));
+            if (i % 5 == 0) ctx.runOnClient(mc -> mc.getSoundManager().play(pling()));
             ctx.waitTicks(1);
             Thread.sleep(10);
         }
@@ -182,6 +183,12 @@ final class RecordChecks {
 
     private static String probeAlpha(Path ffprobe, Path file) throws IOException, InterruptedException {
         return run(ffprobe.toString(), "-v", "error", "-show_entries", "stream=pix_fmt:stream_tags=alpha_mode", "-of", "json", file.toString());
+    }
+
+    /** SimpleSoundInstance.forUI(pling, 1, 1), spelled out: its parameter became a Holder in 26.4. */
+    private static SimpleSoundInstance pling() {
+        return new SimpleSoundInstance(SoundEvents.NOTE_BLOCK_PLING.value().location(), SoundSource.UI, 1.0f, 1.0f,
+                SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
     }
 
     private static String json(Path p) {
