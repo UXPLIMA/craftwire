@@ -14,7 +14,9 @@
     "DeferredTooltipMixin",
     "ScreenBackgroundMixin",
     "GuiRendererTargetMixin",
-    "SignSideAccessor"
+    "SignSideAccessor",
+    "HudChatMixin",
+    "ContainerSlotsAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

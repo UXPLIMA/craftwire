@@ -1,7 +1,7 @@
 package com.uxplima.craftwire.fabric;
 
+import com.uxplima.craftwire.fabric.compat.ClientCompat;
 import com.uxplima.craftwire.fabric.video.Recorder;
-import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
@@ -9,7 +9,7 @@ final class Indicator {
     private Indicator() {}
 
     static void register(CraftwireAgent agent) {
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("craftwire", "indicator"), (graphics, delta) -> {
+        ClientCompat.get().addHudElement(Identifier.fromNamespaceAndPath("craftwire", "indicator"), graphics -> {
             if (!agent.isConnected() || agent.isCaptureInProgress() || Recorder.INSTANCE.isActive()) return;
             Minecraft mc = Minecraft.getInstance();
             boolean paused = agent.dispatcher().isPaused();

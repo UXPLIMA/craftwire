@@ -1,5 +1,6 @@
 package com.uxplima.craftwire.fabric.capture;
 
+import com.uxplima.craftwire.fabric.compat.ClientCompat;
 import com.uxplima.craftwire.fabric.handlers.GuiActionHandler;
 import com.uxplima.craftwire.fabric.mixin.AbstractContainerScreenAccessor;
 import net.minecraft.client.Minecraft;
@@ -19,7 +20,7 @@ public final class GuiScale {
         if (mc.options.guiScale().get() == scale) return;
         var window = mc.getWindow();
         Screen screen = mc.gui.screen();
-        Slot hovered = screen instanceof AbstractContainerScreen<?> acs ? ((AbstractContainerScreenAccessor) acs).craftwire$getHoveredSlot() : null;
+        Slot hovered = screen instanceof AbstractContainerScreen<?> acs ? ClientCompat.get().hoveredSlot(acs) : null;
         double dx = mc.mouseHandler.getScaledXPos(window) - window.getGuiScaledWidth() / 2.0;
         double dy = mc.mouseHandler.getScaledYPos(window) - window.getGuiScaledHeight() / 2.0;
         mc.options.guiScale().set(scale);
