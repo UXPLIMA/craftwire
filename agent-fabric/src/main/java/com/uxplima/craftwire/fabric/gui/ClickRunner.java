@@ -4,6 +4,7 @@ import com.uxplima.craftwire.bot.gui.GuiStep;
 import com.uxplima.craftwire.bot.gui.RawClick;
 import com.uxplima.craftwire.core.AgentError;
 import com.uxplima.craftwire.fabric.ClientScheduler;
+import com.uxplima.craftwire.fabric.compat.ClientCompat;
 import com.uxplima.craftwire.fabric.handlers.GuiActionHandler;
 import com.uxplima.craftwire.fabric.mixin.AbstractContainerScreenAccessor;
 import java.util.List;
@@ -30,7 +31,7 @@ public final class ClickRunner {
             slot = slots.get(c.slot());
             GuiActionHandler.moveMouseTo(Minecraft.getInstance(), acc.craftwire$getLeftPos() + slot.x + 8, acc.craftwire$getTopPos() + slot.y + 8);
         }
-        acc.craftwire$slotClicked(slot, c.slot(), c.button(), ContainerInput.valueOf(c.mode().name()));
+        ClientCompat.get().slotClicked(screen, slot, c.slot(), c.button(), ContainerInput.valueOf(c.mode().name()));
     }
 
     public static void clicks(AbstractContainerScreen<?> screen, List<RawClick> plan) {

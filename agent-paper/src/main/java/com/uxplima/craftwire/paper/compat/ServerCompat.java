@@ -50,6 +50,9 @@ public interface ServerCompat {
      */
     void setLatency(ServerGamePacketListenerImpl listener, int ms);
 
+    /** Sets the client brand Paper keeps from the minecraft:brand payload (Player#getClientBrandName reads it). */
+    void setBrand(ServerGamePacketListenerImpl listener, String brand);
+
     static ServerCompat get() {
         return Holder.INSTANCE;
     }

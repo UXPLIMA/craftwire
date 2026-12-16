@@ -30,7 +30,8 @@ public final class JavaFactory implements JavaBotFactory {
         Bootstrap.bootStrap();
         // 0 threads: Netty's default, two per core, which carries thousands of mostly idle connections.
         group = new MultiThreadIoEventLoopGroup(0, NioIoHandler.newFactory());
-        context = new JavaContext(services, new JavaBlocks(), JavaCompat.load(), group, blocking, SharedConstants.getProtocolVersion());
+        JavaCompat compat = JavaCompat.load();
+        context = new JavaContext(services, new JavaBlocks(compat), compat, group, blocking, SharedConstants.getProtocolVersion());
     }
 
     @Override

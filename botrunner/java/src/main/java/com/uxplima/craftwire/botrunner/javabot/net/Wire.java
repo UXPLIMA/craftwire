@@ -16,7 +16,7 @@ import io.netty.channel.socket.nio.NioSocketChannel;
 import io.netty.handler.timeout.ReadTimeoutHandler;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Supplier;
-import javax.crypto.SecretKey;
+import javax.crypto.Cipher;
 import net.minecraft.network.CipherDecoder;
 import net.minecraft.network.CipherEncoder;
 import net.minecraft.network.CompressionDecoder;
@@ -25,8 +25,6 @@ import net.minecraft.network.ProtocolInfo;
 import net.minecraft.network.Varint21FrameDecoder;
 import net.minecraft.network.Varint21LengthFieldPrepender;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.util.Crypt;
-import net.minecraft.util.CryptException;
 
 /**
  * One bot's TCP connection, built from vanilla's own pipeline pieces (frames, compression, encryption) around our
@@ -141,30 +139,44 @@ public final class Wire {
         codec.outbound(info);
     }
 
-    /** Event loop only: from ClientboundLoginCompressionPacket on, frames at or above the threshold are zlib-compressed. */
+    /** Event loop only: frames at or above the threshold are zlib-compressed both ways (negative: none). */
     public void compression(int threshold) {
+        inboundCompression(threshold);
+        outboundCompression(threshold);
+    }
+
+    /** Event loop only: frames read from now on are compressed from the threshold on (negative: none). */
+    public void inboundCompression(int threshold) {
         ChannelPipeline p = channel.pipeline();
         if (threshold < 0) {
             if (p.get("decompress") != null) p.remove("decompress");
-            if (p.get("compress") != null) p.remove("compress");
-            return;
-        }
-        if (p.get("decompress") instanceof CompressionDecoder d) {
+        } else if (p.get("decompress") instanceof CompressionDecoder d) {
             d.setThreshold(threshold, true);
         } else {
             p.addBefore("decoder", "decompress", new CompressionDecoder(threshold, true));
         }
-        if (p.get("compress") instanceof CompressionEncoder e) {
+    }
+
+    /** Event loop only: frames written from now on are compressed from the threshold on (negative: none). */
+    public void outboundCompression(int threshold) {
+        ChannelPipeline p = channel.pipeline();
+        if (threshold < 0) {
+            if (p.get("compress") != null) p.remove("compress");
+        } else if (p.get("compress") instanceof CompressionEncoder e) {
             e.setThreshold(threshold);
         } else {
             p.addBefore("encoder", "compress", new CompressionEncoder(threshold));
         }
     }
 
-    /** Event loop only, right after ServerboundKeyPacket went out: everything after it is AES/CFB8 with the shared secret. */
-    public void encryption(SecretKey key) throws CryptException {
-        channel.pipeline().addBefore("splitter", "decrypt", new CipherDecoder(Crypt.getCipher(2, key)));
-        channel.pipeline().addBefore("prepender", "encrypt", new CipherEncoder(Crypt.getCipher(1, key)));
+    /** Event loop only: every byte read from now on goes through `cipher` (the version's login decides when). */
+    public void inboundCipher(Cipher cipher) {
+        channel.pipeline().addBefore("splitter", "decrypt", new CipherDecoder(cipher));
+    }
+
+    /** Event loop only: every byte written from now on goes through `cipher`. */
+    public void outboundCipher(Cipher cipher) {
+        channel.pipeline().addBefore("prepender", "encrypt", new CipherEncoder(cipher));
     }
 
     public void close(String reason) {

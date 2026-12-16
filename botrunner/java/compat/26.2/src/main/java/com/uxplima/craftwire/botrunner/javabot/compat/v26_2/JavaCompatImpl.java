@@ -1,14 +1,22 @@
 package com.uxplima.craftwire.botrunner.javabot.compat.v26_2;
 
 import com.uxplima.craftwire.botrunner.javabot.JavaCompat;
+import com.uxplima.craftwire.botrunner.javabot.net.Wire;
+import com.uxplima.craftwire.botrunner.javabot.session.JavaSession;
+import com.uxplima.craftwire.botrunner.javabot.session.LoginFlow;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.BitSet;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Executor;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.LastSeenMessages;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ClientboundUpdateTagsPacket;
 import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkPacketData;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
@@ -22,7 +30,13 @@ import net.minecraft.network.protocol.game.ServerboundChatPacket;
 import net.minecraft.network.protocol.game.ServerboundSignUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundSwingPacket;
 import net.minecraft.network.protocol.game.VecDeltaCodec;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.TagNetworkSerialization;
+import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 
 /** The Java bot's packets in Minecraft 26.2 shapes. */
@@ -91,5 +105,37 @@ public final class JavaCompatImpl implements JavaCompat {
     @Override
     public List<Packet<ServerGamePacketListener>> swing(boolean mainHand) {
         return List.of(new ServerboundSwingPacket(mainHand ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND));
+    }
+
+    @Override
+    public float[] syncRotation(ClientboundEntityPositionSyncPacket p) {
+        return new float[] {p.values().yRot(), p.values().xRot()};
+    }
+
+    @Override
+    public Map<ResourceKey<? extends Registry<?>>, TagNetworkSerialization.NetworkPayload> tags(ClientboundUpdateTagsPacket p) {
+        return p.getTags();
+    }
+
+    @Override
+    public ContextMap slotDisplayContext(RegistryAccess access) {
+        ContextMap.Builder b = new ContextMap.Builder();
+        if (access != null) b.withParameter(SlotDisplayContext.REGISTRIES, access);
+        return b.create(SlotDisplayContext.CONTEXT);
+    }
+
+    @Override
+    public boolean isLava(FluidState fluid) {
+        return fluid.getType().isSame(Fluids.LAVA);
+    }
+
+    @Override
+    public boolean isWater(FluidState fluid) {
+        return fluid.getType().isSame(Fluids.WATER);
+    }
+
+    @Override
+    public LoginFlow login(Wire wire, JavaSession.Identity identity, Executor blocking) {
+        return new JavaLogin(wire, identity, blocking);
     }
 }

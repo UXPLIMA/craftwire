@@ -41,7 +41,7 @@ public final class MenuInfo {
             }
             case StonecutterMenu s -> {
                 o.addProperty("kind", "stonecutter");
-                o.addProperty("recipes", s.getNumberOfVisibleRecipes());
+                o.addProperty("recipes", s.getVisibleRecipes().size());
                 o.addProperty("selected", s.getSelectedRecipeIndex());
             }
             case LoomMenu l -> {

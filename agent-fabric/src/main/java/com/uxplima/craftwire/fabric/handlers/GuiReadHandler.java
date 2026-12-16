@@ -4,8 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.uxplima.craftwire.fabric.ItemJson;
+import com.uxplima.craftwire.fabric.compat.ClientCompat;
 import com.uxplima.craftwire.fabric.gui.ClientMenus;
-import com.uxplima.craftwire.fabric.mixin.AbstractContainerScreenAccessor;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -45,7 +45,7 @@ public final class GuiReadHandler {
             ItemStack carried = acs.getMenu().getCarried();
             o.add("carried", carried.isEmpty() ? JsonNull.INSTANCE : ItemJson.of(carried, true));
             o.addProperty("menuType", ClientMenus.menuType(acs.getMenu()));
-            Slot hovered = ((AbstractContainerScreenAccessor) acs).craftwire$getHoveredSlot();
+            Slot hovered = ClientCompat.get().hoveredSlot(acs);
             if (hovered == null) {
                 o.add("hovered", JsonNull.INSTANCE);
             } else {

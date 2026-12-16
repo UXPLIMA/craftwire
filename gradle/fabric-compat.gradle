@@ -6,6 +6,9 @@ def props = rootProject.mcProps(mc)
 base { archivesName = "craftwire-fabric-compat-${mc}" }
 repositories { mavenCentral() }
 
+// This version's half of the code shared with the other loaders (mc-shared/compat/<mc>, see mc/McCompat).
+sourceSets.main.java.srcDir rootProject.file("mc-shared/compat/${mc}/src/main/java")
+
 dependencies {
     minecraft "com.mojang:minecraft:${props.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${loader_version}"

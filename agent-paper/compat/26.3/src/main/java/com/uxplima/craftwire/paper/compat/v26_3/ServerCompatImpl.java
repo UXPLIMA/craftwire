@@ -79,4 +79,9 @@ public final class ServerCompatImpl implements ServerCompat {
             throw new IllegalStateException("Could not set the bot's latency", e);
         }
     }
+
+    @Override
+    public void setBrand(ServerGamePacketListenerImpl listener, String brand) {
+        listener.clientBrand = brand;
+    }
 }

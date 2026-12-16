@@ -2,6 +2,7 @@ package com.uxplima.craftwire.botrunner.javabot.bot;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.uxplima.craftwire.botrunner.javabot.JavaCompat;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import net.minecraft.core.RegistryAccess;
@@ -12,7 +13,6 @@ import net.minecraft.util.context.ContextMap;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.display.RecipeDisplayEntry;
 import net.minecraft.world.item.crafting.display.RecipeDisplayId;
-import net.minecraft.world.item.crafting.display.SlotDisplayContext;
 
 /**
  * The recipe book the server sent the bot. A client never learns recipe ids, only display ids and what each
@@ -21,6 +21,11 @@ import net.minecraft.world.item.crafting.display.SlotDisplayContext;
  */
 final class JavaRecipes {
     private final Map<Integer, RecipeDisplayEntry> known = new LinkedHashMap<>();
+    private final JavaCompat compat;
+
+    JavaRecipes(JavaCompat compat) {
+        this.compat = compat;
+    }
 
     void add(ClientboundRecipeBookAddPacket p) {
         if (p.replace()) known.clear();
@@ -34,7 +39,7 @@ final class JavaRecipes {
     /** The display id of the first known recipe that makes `item`, or -1. */
     int byResult(String item, RegistryAccess access) {
         String want = item.contains(":") ? item : "minecraft:" + item;
-        ContextMap context = context(access);
+        ContextMap context = compat.slotDisplayContext(access);
         for (RecipeDisplayEntry e : known.values()) {
             if (want.equals(result(e, context))) return e.id().index();
         }
@@ -42,7 +47,7 @@ final class JavaRecipes {
     }
 
     JsonObject json(RegistryAccess access, int limit) {
-        ContextMap context = context(access);
+        ContextMap context = compat.slotDisplayContext(access);
         JsonArray a = new JsonArray();
         for (RecipeDisplayEntry e : known.values()) {
             if (a.size() >= limit) break;
@@ -56,12 +61,6 @@ final class JavaRecipes {
         out.addProperty("count", known.size());
         out.add("recipes", a);
         return out;
-    }
-
-    private static ContextMap context(RegistryAccess access) {
-        ContextMap.Builder b = new ContextMap.Builder();
-        if (access != null) b.withParameter(SlotDisplayContext.REGISTRIES, access);
-        return b.create(SlotDisplayContext.CONTEXT);
     }
 
     private static String result(RecipeDisplayEntry e, ContextMap context) {

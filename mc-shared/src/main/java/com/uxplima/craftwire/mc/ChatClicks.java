@@ -28,7 +28,7 @@ public final class ChatClicks {
         StringBuilder text = new StringBuilder();
         ClickEvent[] current = {null};
         String[] hover = {null};
-        c.visit((Style style, String part) -> {
+        McCompat.get().visit(c, (Style style, String part) -> {
             ClickEvent e = style.getClickEvent();
             if (e != current[0] && current[0] != null) {
                 out.add(new Part(text.toString(), current[0], hover[0]));
@@ -51,7 +51,8 @@ public final class ChatClicks {
 
     /** The hover text of the first part that has one, or null. */
     public static String hover(Component c) {
-        return c.visit((Style style, String part) -> Optional.ofNullable(hoverText(style.getHoverEvent())), Style.EMPTY).orElse(null);
+        return McCompat.get().visit(c, (Style style, String part) -> Optional.ofNullable(hoverText(style.getHoverEvent())), Style.EMPTY)
+                .orElse(null);
     }
 
     private static String hoverText(HoverEvent h) {

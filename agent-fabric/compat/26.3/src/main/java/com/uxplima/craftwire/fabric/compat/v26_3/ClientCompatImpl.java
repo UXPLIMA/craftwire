@@ -4,10 +4,17 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 import com.uxplima.craftwire.fabric.compat.ClientCompat;
+import com.uxplima.craftwire.fabric.compat.v26_3.mixin.ContainerSlotsAccessor;
 import com.uxplima.craftwire.fabric.compat.v26_3.mixin.SignSideAccessor;
 import java.nio.ByteBuffer;
 import java.util.function.Consumer;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 import org.lwjgl.sdl.SDLMouse;
 import org.lwjgl.sdl.SDLVideo;
@@ -62,5 +69,20 @@ public final class ClientCompatImpl implements ClientCompat {
     @Override
     public boolean signFront(AbstractSignEditScreen screen) {
         return ((SignSideAccessor) screen).craftwire$slot() == SignTextSlot.FRONT;
+    }
+
+    @Override
+    public void addHudElement(Identifier id, Consumer<GuiGraphicsExtractor> extract) {
+        HudElementRegistry.addLast(id, (graphics, delta) -> extract.accept(graphics));
+    }
+
+    @Override
+    public Slot hoveredSlot(AbstractContainerScreen<?> screen) {
+        return ((ContainerSlotsAccessor) screen).craftwire$hoveredSlot();
+    }
+
+    @Override
+    public void slotClicked(AbstractContainerScreen<?> screen, Slot slot, int slotId, int button, ContainerInput input) {
+        ((ContainerSlotsAccessor) screen).craftwire$slotClicked(slot, slotId, button, input);
     }
 }

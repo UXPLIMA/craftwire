@@ -270,8 +270,14 @@ The trials against a Geyser and Floodgate network left six items; the user asked
   does the Win32 calls; the hub talks to it in JSON lines. No mod, no memory reading, no DRM touched: what the agent
   gets is the picture and input, nothing from inside the game. Windows only. One tool, `bedrock_client`, in the
   extras group so it costs nothing until turned on.
-- Minecraft 26.4: still blocked. On 2026-11-03 Mojang's manifest lists 26.4-snapshot-7 and Paper has no 26.4
-  build; supporting a moving snapshot would break with every new one. Revisit when 26.4 ships.
+- Minecraft 26.4: added on 2026-12-16 (26.4 shipped on 2026-12-08). Paper 26.4 build 70 (alpha), Fabric API
+  0.169.4+26.4, which needs Fabric Loader 0.20; Loom 1.18 cannot set up 26.4, so Loom 1.20 and Gradle 9.9. What
+  differs from 26.3: a new login (ClientboundKeyPacket and SessionKeyExchange, encryption and compression turned on
+  per direction by ClientboundApplyOptionsPacket and ClientboundLoginFinishedPacket), Component#visit renamed to
+  visitUnbounded, BlockStateParser taking a HolderGetter, no flowing fluids, Paper keeping the client brand in
+  ClientDebugInfo, container screens clicking through SlotWidgets, the window shown by Window#show, the GPU copy
+  without a callback, and Fabric API's HudElement without the DeltaTracker. mc-shared reaches the game through
+  McCompat (mc-shared/compat/<mc>) for the shared part.
 - Bedrock Xbox login token: the bot now fills the login envelope's `Token` with the multiplayer token, as the
   1.26 client does (gophertunnel 0e179fc, minecraft/service): discovery
   (`client.discovery.minecraft-services.net/api/v1.0/discovery/MinecraftPE/builds/<version>`, `auth.prod`:

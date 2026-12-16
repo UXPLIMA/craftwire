@@ -49,7 +49,7 @@ public final class JavaBot implements RunnerBot, JavaSession.Sink {
     final HudCopy hud = new HudCopy();
     final JavaInventory inventory = new JavaInventory();
     final JavaScreens screens = new JavaScreens(this);
-    final JavaRecipes recipes = new JavaRecipes();
+    final JavaRecipes recipes;
     final JavaWorld world;
     final CellPhysics body;
     final JavaPacks packs;
@@ -79,6 +79,7 @@ public final class JavaBot implements RunnerBot, JavaSession.Sink {
         this.spec = spec;
         this.uuid = uuid;
         this.tabWatched = spec.profile() != Profile.LIGHT;
+        this.recipes = new JavaRecipes(ctx.compat());
         boolean shared = !Params.optString(spec.raw(), "worldMode").orElse("shared").equals("none");
         this.world = new JavaWorld(ctx.services().worlds(), ctx.blocks(), ctx.compat(), spec.host() + ":" + spec.port(), shared, this);
         JavaMoves m = new JavaMoves(this);

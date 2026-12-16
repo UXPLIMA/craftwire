@@ -1,6 +1,7 @@
 package com.uxplima.craftwire.botrunner.javabot.world;
 
 import com.uxplima.craftwire.bot.path.Cell;
+import com.uxplima.craftwire.botrunner.javabot.JavaCompat;
 import com.uxplima.craftwire.botrunner.world.BlockClassifier;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -15,7 +16,6 @@ import net.minecraft.world.level.block.FenceGateBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.FluidState;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -32,9 +32,9 @@ public final class JavaBlocks implements BlockClassifier {
 
     private final Cell[] cells;
 
-    public JavaBlocks() {
+    public JavaBlocks(JavaCompat compat) {
         cells = new Cell[Block.BLOCK_STATE_REGISTRY.size()];
-        for (BlockState s : Block.BLOCK_STATE_REGISTRY) cells[Block.BLOCK_STATE_REGISTRY.getId(s)] = classifyState(s);
+        for (BlockState s : Block.BLOCK_STATE_REGISTRY) cells[Block.BLOCK_STATE_REGISTRY.getId(s)] = classifyState(s, compat);
     }
 
     @Override
@@ -52,10 +52,10 @@ public final class JavaBlocks implements BlockClassifier {
         return Block.BLOCK_STATE_REGISTRY.getId(s);
     }
 
-    private static Cell classifyState(BlockState s) {
+    private static Cell classifyState(BlockState s, JavaCompat compat) {
         FluidState fluid = s.getFluidState();
         Block b = s.getBlock();
-        if (fluid.getType().isSame(Fluids.LAVA) || b instanceof BaseFireBlock || DANGER.contains(b)) return Cell.DANGER;
+        if (compat.isLava(fluid) || b instanceof BaseFireBlock || DANGER.contains(b)) return Cell.DANGER;
         if (b instanceof DoorBlock door) {
             if (s.getValue(BlockStateProperties.OPEN)) return Cell.AIR;
             return door.type().canOpenByHand() ? Cell.DOOR : Cell.SOLID;
@@ -69,7 +69,7 @@ public final class JavaBlocks implements BlockClassifier {
             // A shape that reads its neighbours has none to read here; treat it as a full block.
             return Cell.SOLID;
         }
-        if (shape.isEmpty()) return fluid.getType().isSame(Fluids.WATER) ? Cell.WATER : Cell.AIR;
+        if (shape.isEmpty()) return compat.isWater(fluid) ? Cell.WATER : Cell.AIR;
         double top = shape.max(Direction.Axis.Y);
         if (top > 1.0) return Cell.TALL;
         if (top <= 0.6) return Cell.low(top);

@@ -180,7 +180,7 @@ Start, stop or inspect a headless Minecraft client run by the hub (offline mode,
 
 - `server`: host:port to join. Default: the single server started by server_process; none → title screen.
 - `world`: Open a singleplayer world instead of joining a server: the client tools then work in it, with no server needed.
-- `version`: Minecraft version (26.2, 26.3). Default: the server's, else the newest.
+- `version`: Minecraft version (26.2, 26.3, 26.4). Default: the server's, else the newest.
 - `username`: Offline player name (default Craftwire). stop: which client, when several run.
 - `mods`: Absolute paths of extra mod jars, loaded next to Fabric API and the agent.
 - `visible`: Show the game window (default hidden).

@@ -5,7 +5,12 @@ import com.mojang.blaze3d.platform.Window;
 import com.uxplima.craftwire.fabric.capture.GuiLayer;
 import java.nio.ByteBuffer;
 import java.util.function.Consumer;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.Slot;
 
 /**
  * What differs between the supported Minecraft versions on the client. Each version has its implementation in
@@ -53,6 +58,15 @@ public interface ClientCompat {
 
     /** Whether the open sign editor edits the front text (26.2 keeps a boolean, 26.3 a SignTextSlot). */
     boolean signFront(AbstractSignEditScreen screen);
+
+    /** Adds a HUD element drawn after the vanilla HUD (Fabric API's HudElement changed shape in 26.4). */
+    void addHudElement(Identifier id, Consumer<GuiGraphicsExtractor> extract);
+
+    /** The slot under the mouse in a container screen, or null. Render thread. */
+    Slot hoveredSlot(AbstractContainerScreen<?> screen);
+
+    /** Clicks a slot as the player's mouse does; `slot` null with id -999 is a click outside the window. Render thread. */
+    void slotClicked(AbstractContainerScreen<?> screen, Slot slot, int slotId, int button, ContainerInput input);
 
     static ClientCompat get() {
         return Holder.INSTANCE;

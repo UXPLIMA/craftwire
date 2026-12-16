@@ -45,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ['26.2', '26.3']
+        mc: ['26.2', '26.3', '26.4']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -66,7 +66,8 @@ jobs:
           grep -E '^sodium_(url|sha256)=' versions/${{ matrix.mc }}.properties | sed 's/^sodium_//' >> "$GITHUB_OUTPUT"
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :fabric-gametest-${{ steps.v.outputs.id }}:runClientGameTest
       # Again with Sodium, which culls terrain on its own (camera override shots must still show the subject).
-      - run: |
+      - if: steps.v.outputs.url != ''
+        run: |
           curl -fsSL -o /tmp/sodium.jar "${{ steps.v.outputs.url }}"
           echo "${{ steps.v.outputs.sha256 }}  /tmp/sodium.jar" | sha256sum -c -
           xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew :fabric-gametest-${{ steps.v.outputs.id }}:runClientGameTest -PextraClientMods=/tmp/sodium.jar
@@ -87,6 +88,7 @@ jobs:
         include:
           - { mc: '26.2', server: paper, dir: '26.2' }
           - { mc: '26.3', server: paper, dir: '26.3' }
+          - { mc: '26.4', server: paper, dir: '26.4' }
           - { mc: '26.2', server: folia, dir: 'folia-26.2' }
     steps:
       - uses: actions/checkout@v4
@@ -109,7 +111,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mc: ['26.2', '26.3']
+        mc: ['26.2', '26.3', '26.4']
     env:
       CRAFTWIRE_E2E_MC: ${{ matrix.mc }}
     steps:

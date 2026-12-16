@@ -63,8 +63,7 @@ final class BotJoin {
 
     /** Brand and simulated latency; the client information itself is set at join or by {@link Bot#settings}. */
     static void applySettings(Bot bot, ClientSettings s) {
-        // Paper keeps the minecraft:brand payload's value here (Player#getClientBrandName reads it).
-        bot.listener().clientBrand = s.brand();
+        ServerCompat.get().setBrand(bot.listener(), s.brand());
         if (s.pingMs() > 0) ServerCompat.get().setLatency(bot.listener(), s.pingMs());
     }
 

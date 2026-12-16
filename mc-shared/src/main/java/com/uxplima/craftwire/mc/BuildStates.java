@@ -34,7 +34,7 @@ public final class BuildStates implements StatePalette {
     @Override public int id(String spec) {
         return parsed.computeIfAbsent(spec.strip(), s -> {
             try {
-                return Block.getId(BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, s, false).blockState());
+                return Block.getId(McCompat.get().parseBlock(s));
             } catch (CommandSyntaxException e) {
                 throw new IllegalArgumentException(e.getMessage());
             }

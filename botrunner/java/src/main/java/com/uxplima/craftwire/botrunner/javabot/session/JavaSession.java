@@ -1,15 +1,14 @@
 package com.uxplima.craftwire.botrunner.javabot.session;
 
+import com.uxplima.craftwire.botrunner.javabot.JavaCompat;
 import com.uxplima.craftwire.botrunner.javabot.net.Wire;
 import com.uxplima.craftwire.botrunner.net.NetSim;
 import io.netty.channel.EventLoopGroup;
-import java.security.PublicKey;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import java.util.function.BooleanSupplier;
-import javax.crypto.SecretKey;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
@@ -39,22 +38,15 @@ import net.minecraft.network.protocol.handshake.ClientIntent;
 import net.minecraft.network.protocol.handshake.ClientIntentionPacket;
 import net.minecraft.network.protocol.handshake.HandshakeProtocols;
 import net.minecraft.network.protocol.login.ClientboundCustomQueryPacket;
-import net.minecraft.network.protocol.login.ClientboundHelloPacket;
-import net.minecraft.network.protocol.login.ClientboundLoginCompressionPacket;
 import net.minecraft.network.protocol.login.ClientboundLoginDisconnectPacket;
-import net.minecraft.network.protocol.login.ClientboundLoginFinishedPacket;
 import net.minecraft.network.protocol.login.LoginProtocols;
 import net.minecraft.network.protocol.login.ServerboundCustomQueryAnswerPacket;
 import net.minecraft.network.protocol.login.ServerboundHelloPacket;
-import net.minecraft.network.protocol.login.ServerboundKeyPacket;
-import net.minecraft.network.protocol.login.ServerboundLoginAcknowledgedPacket;
 import net.minecraft.server.level.ClientInformation;
-import net.minecraft.util.Crypt;
-import net.minecraft.util.CryptException;
 
 /**
  * One Java connection through its protocol phases, as the vanilla client walks them: handshake, login (offline, or
- * online with encryption and the session join), configuration (registries, known packs, code of conduct) and play,
+ * online with encryption and the session join, in the version's shape: {@link LoginFlow}), configuration (registries, known packs, code of conduct) and play,
  * and back to configuration when the server asks (proxies switching servers). Connection-level packets (keep-alive,
  * ping, phase changes) are answered here on the event loop at once; everything else goes to the bot's {@link Sink}.
  */
@@ -74,22 +66,23 @@ public final class JavaSession implements Wire.Listener {
     private enum Phase { LOGIN, CONFIGURATION, PLAY, CLOSED }
 
     private final Identity identity;
+    private final JavaCompat compat;
     private final ClientInformation information;
     private final String brand;
     private final Sink sink;
     private final BooleanSupplier creative;
-    private final Executor blocking;
     private Wire wire;
+    private LoginFlow login;
     private Phase phase = Phase.LOGIN;
     private RegistrySync registries = new RegistrySync();
 
-    private JavaSession(Identity identity, ClientInformation information, String brand, Sink sink, BooleanSupplier creative, Executor blocking) {
+    private JavaSession(Identity identity, JavaCompat compat, ClientInformation information, String brand, Sink sink, BooleanSupplier creative) {
         this.identity = identity;
+        this.compat = compat;
         this.information = information;
         this.brand = brand;
         this.sink = sink;
         this.creative = creative;
-        this.blocking = blocking;
     }
 
     /**
@@ -97,11 +90,12 @@ public final class JavaSession implements Wire.Listener {
      * play protocol's question whether the player has infinite materials (it changes how creative slots encode).
      * `netsim` (or null) simulates a bad network below everything else.
      */
-    public static CompletableFuture<JavaSession> open(EventLoopGroup group, String host, int port, int protocol, Identity identity,
+    public static CompletableFuture<JavaSession> open(EventLoopGroup group, String host, int port, int protocol, Identity identity, JavaCompat compat,
             ClientInformation information, String brand, Sink sink, BooleanSupplier creative, Executor blocking, NetSim netsim) {
-        JavaSession s = new JavaSession(identity, information, brand, sink, creative, blocking);
+        JavaSession s = new JavaSession(identity, compat, information, brand, sink, creative);
         return Wire.connect(group, host, port, LoginProtocols.CLIENTBOUND, HandshakeProtocols.SERVERBOUND, s, netsim).thenApply(w -> {
             s.wire = w;
+            s.login = compat.login(w, identity, blocking);
             w.loop().execute(() -> {
                 w.send(new ClientIntentionPacket(protocol, host, port, ClientIntent.LOGIN));
                 w.outbound(LoginProtocols.SERVERBOUND);
@@ -151,18 +145,11 @@ public final class JavaSession implements Wire.Listener {
     }
 
     private void login(Packet<?> packet) {
-        switch (packet) {
-            case ClientboundHelloPacket h -> encrypt(h);
-            case ClientboundLoginCompressionPacket c -> wire.compression(c.getCompressionThreshold());
-            // Login plugins (proxy forwarding and the like): answer "not understood", as a vanilla client does.
-            case ClientboundCustomQueryPacket q -> wire.send(new ServerboundCustomQueryAnswerPacket(q.transactionId(), null));
-            case ClientboundLoginFinishedPacket f -> {
-                wire.inbound(ConfigurationProtocols.CLIENTBOUND);
-                wire.send(ServerboundLoginAcknowledgedPacket.INSTANCE);
-                wire.outbound(ConfigurationProtocols.SERVERBOUND);
-                enterConfiguration();
-            }
-            default -> { }
+        // Login plugins (proxy forwarding and the like): answer "not understood", as a vanilla client does.
+        if (packet instanceof ClientboundCustomQueryPacket q) {
+            wire.send(new ServerboundCustomQueryAnswerPacket(q.transactionId(), null));
+        } else if (login.packet(packet)) {
+            enterConfiguration();
         }
     }
 
@@ -173,40 +160,11 @@ public final class JavaSession implements Wire.Listener {
         wire.send(new ServerboundCustomPayloadPacket(new BrandPayload(brand)));
     }
 
-    /** Online mode: join on the session server off the event loop, then answer with the key and switch to AES. */
-    private void encrypt(ClientboundHelloPacket h) {
-        if (identity.accessToken() == null) {
-            wire.close("the server is in online mode; spawn with a signed-in account (account) or use an offline-mode server");
-            return;
-        }
-        CompletableFuture.runAsync(() -> {
-            try {
-                SecretKey secret = Crypt.generateSecretKey();
-                PublicKey key = h.getPublicKey();
-                if (h.shouldAuthenticate()) {
-                    SessionServer.join(identity.accessToken(), identity.uuid().toString().replace("-", ""),
-                            SessionServer.serverHash(h.getServerId(), key, secret));
-                }
-                ServerboundKeyPacket answer = new ServerboundKeyPacket(secret, key, h.getChallenge());
-                wire.loop().execute(() -> {
-                    wire.send(answer);
-                    try {
-                        wire.encryption(secret);
-                    } catch (CryptException e) {
-                        wire.close("encryption failed: " + e.getMessage());
-                    }
-                });
-            } catch (CryptException | RuntimeException e) {
-                wire.close("online login failed: " + e.getMessage());
-            }
-        }, blocking);
-    }
-
     private void configuration(Packet<?> packet) {
         switch (packet) {
             case ClientboundSelectKnownPacks k -> wire.send(new ServerboundSelectKnownPacks(List.of()));
             case ClientboundRegistryDataPacket r -> registries.data(r);
-            case ClientboundUpdateTagsPacket t -> registries.tags(t);
+            case ClientboundUpdateTagsPacket t -> registries.tags(compat.tags(t));
             case ClientboundCodeOfConductPacket c -> wire.send(ServerboundAcceptCodeOfConductPacket.INSTANCE);
             case ClientboundFinishConfigurationPacket f -> enterPlay();
             default -> sink.packet(packet);
