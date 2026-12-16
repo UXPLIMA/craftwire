@@ -5,7 +5,7 @@ import { CraftwireError } from "../errors.js";
 import { HUB_VERSION } from "../version.js";
 
 /** Fabric Loader for every client client_process runs (gradle.properties loader_version; a test keeps them equal). */
-export const LOADER = "0.19.5";
+export const LOADER = "0.20.1";
 
 /**
  * The Minecraft versions client_process can run, oldest first: the versions the agent mod supports
