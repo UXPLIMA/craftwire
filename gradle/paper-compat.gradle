@@ -9,6 +9,9 @@ repositories {
     mavenCentral()
 }
 
+// This version's half of the code shared with the other loaders (mc-shared/compat/<mc>, see mc/McCompat).
+sourceSets.main.java.srcDir rootProject.file("mc-shared/compat/${mc}/src/main/java")
+
 dependencies {
     paperweight.paperDevBundle(props.paper_dev_bundle)
     // The common plugin code (interfaces such as ServerCompat), compiled against the oldest version.

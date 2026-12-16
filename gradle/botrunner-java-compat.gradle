@@ -11,6 +11,19 @@ loom {
     serverOnlyMinecraftJar()
 }
 
+// This version's half of the code shared with the other loaders (mc-shared/compat/<mc>, see mc/McCompat).
+sourceSets.main.java.srcDir rootProject.file("mc-shared/compat/${mc}/src/main/java")
+
+// The version class loader holds only this compat jar, so it names just this version for McCompat.
+def compatProps = tasks.register('compatProperties') {
+    def out = layout.buildDirectory.dir('generated/compat-properties')
+    def line = "versions=${mc}\n"
+    inputs.property('versions', line)
+    outputs.dir(out)
+    doLast { out.get().file('craftwire-compat.properties').asFile.text = line }
+}
+sourceSets.main.resources.srcDir(compatProps)
+
 dependencies {
     minecraft "com.mojang:minecraft:${props.minecraft_version}"
     // The common Java bot code (the JavaCompat interface), compiled against the oldest version.
